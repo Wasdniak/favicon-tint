@@ -1,0 +1,12 @@
+[
+  {"type":"checkbox","label":"Tint the sidebar with the current site's favicon colour","property":"sine.favicon-tint.enabled","defaultValue":true},
+  {"type":"dropdown","label":"Tint strength","property":"sine.favicon-tint.strength","value":"num","defaultValue":12,"options":[
+    {"value":6,"label":"Faint"},{"value":12,"label":"Light"},{"value":20,"label":"Medium"},{"value":30,"label":"Strong"}
+  ]},
+  {"type":"dropdown","label":"Tint style","property":"sine.favicon-tint.style","defaultValue":"two-tone","options":[
+    {"value":"two-tone","label":"Two-tone gradient, like Zen's themes"},{"value":"solid","label":"Solid colour"}
+  ]},
+  {"type":"dropdown","label":"Tint area","property":"sine.favicon-tint.area","defaultValue":"sidebar","options":[
+    {"value":"sidebar","label":"Sidebar, fading into the frame"},{"value":"frame","label":"Whole window frame"}
+  ]}
+]
