@@ -47,7 +47,7 @@
 
   // ---------- colour extraction ----------
 
-  // Shared between windows so each icon is only analysed once per session.
+  // Per-window cache so each icon is only analysed once per session in this window.
   // iconURL -> { main: [h,s,l], second: [h,s,l], derived: bool } | null
   const cache = (globalThis.__faviconTintCache2 ??= new Map());
   const remember = (key, val) => {
@@ -142,7 +142,7 @@
         remember(url, col);
         resolve(col);
       };
-      img.onerror = () => { remember(url, null); resolve(null); };
+      img.onerror = () => { resolve(null); };
       img.src = url;
     }).finally(() => loading.delete(url));
     loading.set(url, p);
@@ -190,6 +190,7 @@
       opacity: 0.75;
     }
     :root[zen-compact-mode="true"] #${COMPACT_ID} { display: block; }
+    #${COMPACT_ID}[hidden] { display: none !important; }
     @media (prefers-reduced-motion: reduce) {
       #${LAYER_ID}, #${COMPACT_ID} { transition-duration: 1ms; }
     }
@@ -216,6 +217,7 @@
     compactLayer = document.createElementNS("http://www.w3.org/1999/xhtml", "div");
     compactLayer.id = COMPACT_ID;
     host.appendChild(compactLayer);
+    compactLayer.hidden = prefStr(PREF_AREA, "sidebar") === "frame";
     if (lastColours) setVars(compactLayer, lastColours);
     return compactLayer;
   }
@@ -225,6 +227,7 @@
   function updateGeometry() {
     if (!layer) return;
     const area = prefStr(PREF_AREA, "sidebar");
+    if (compactLayer) compactLayer.hidden = area === "frame";
     // In compact mode the floating sidebar carries the tint itself, so the frame stays clear.
     if (area !== "frame" && isCompact()) {
       layer.style.setProperty("--fvt-fill", "transparent");
@@ -279,11 +282,11 @@
       return;
     }
     const twoTone = prefStr(PREF_STYLE, "two-tone") !== "solid";
-    const key = JSON.stringify([col, strength, twoTone]);
+    // A touch more in dark mode, where the same alpha reads weaker.
+    const dark = darkQuery.matches;
+    const key = JSON.stringify([col, strength, twoTone, dark]);
     if (key === current) return;
     current = key;
-    // A touch more in dark mode, where the same alpha reads weaker.
-    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const alpha = ((strength * (dark ? 1.15 : 1)) / 100).toFixed(3);
     const css = ([h, s, l]) => `hsl(${h} ${s}% ${l}% / ${alpha})`;
     setColours([css(col.main), css(twoTone ? col.second : col.main)]);
@@ -299,6 +302,7 @@
 
   // ---------- wiring ----------
 
+  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
   const onAttr = (e) => {
     if (e.target !== gBrowser.selectedTab) return;
     const changed = e.detail?.changed;
@@ -311,17 +315,18 @@
     resizeQueued = requestAnimationFrame(updateGeometry);
   };
   const ro = new ResizeObserver(onResize);
-  // Compact mode switching on or off.
+  // Compact mode and sidebar-side changes.
   const mo = new MutationObserver(() => { ensureCompactLayer(); onResize(); });
 
   function init() {
     window.windowUtils.loadSheetUsingURIString(SHEET, window.windowUtils.AUTHOR_SHEET);
     ensureLayer();
     ensureCompactLayer();
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["zen-compact-mode"] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["zen-compact-mode", "zen-right-side"] });
     gBrowser.tabContainer.addEventListener("TabSelect", update);
     gBrowser.tabContainer.addEventListener("TabAttrModified", onAttr);
     for (const p of PREFS) Services.prefs.addObserver(p, onPref);
+    darkQuery.addEventListener("change", onPref);
     window.addEventListener("resize", onResize);
     const tb = document.getElementById("navigator-toolbox");
     if (tb) ro.observe(tb);
@@ -330,12 +335,16 @@
 
   // Runs on Sine disable and on window close, possibly both, and possibly before init ran.
   let tornDown = false;
+  let retryTimer = 0;
   function teardown() {
+    clearTimeout(retryTimer);
+    retryTimer = 0;
     if (tornDown || !started) return;
     tornDown = true;
     gBrowser.tabContainer.removeEventListener("TabSelect", update);
     gBrowser.tabContainer.removeEventListener("TabAttrModified", onAttr);
     for (const p of PREFS) Services.prefs.removeObserver(p, onPref);
+    darkQuery.removeEventListener("change", onPref);
     window.removeEventListener("resize", onResize);
     ro.disconnect();
     mo.disconnect();
@@ -354,7 +363,10 @@
   if (!started) {
     window.addEventListener("load", start, { once: true });
     if (window.delayedStartupPromise) window.delayedStartupPromise.then(start);
-    else setTimeout(function retry(n = 0) { start(); if (!started && n < 40) setTimeout(retry, 250, n + 1); }, 250);
+    else retryTimer = setTimeout(function retry(n = 0) {
+      start();
+      if (!started && !disposed && n < 40) retryTimer = setTimeout(retry, 250, n + 1);
+    }, 250);
   }
   window.__faviconTint = { get started() { return started; }, get colour() { return current; }, get colours() { return lastColours; }, cache };
 

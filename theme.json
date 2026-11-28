@@ -3,9 +3,9 @@
   "name": "Favicon Tint",
   "description": "Lightly tints the sidebar with the colours of the current site's favicon, solid or as a two-tone gradient.",
   "author": "Wasdniak",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "homepage": "https://github.com/Wasdniak/favicon-tint",
-  "updatedAt": "2026-11-16T09:30:09.000Z",
+  "updatedAt": "2026-11-28T05:46:00.000Z",
   "fork": ["zen"],
   "style": { "chrome": "", "content": "" },
   "scripts": {
