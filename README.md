@@ -17,8 +17,8 @@ Sine checks this repo for updates on its own (unless auto-updates are off for Si
 ## What it does
 
 - Picks the strongest colour in the favicon, ignoring greys, black and white. Mostly grey or black-and-white icons (GitHub, X, Wikipedia) give no tint, so the sidebar goes back to your theme.
-- Evens out the colour, so a dark navy icon and a neon yellow one give a similar gentle wash.
-- **Two-tone gradient** (the default): blends from the icon's main colour to its second colour, like Zen's two-colour themes. Google goes blue to yellow, Instagram pink to orange. Single-colour icons get a neighbouring shade. It blends in OKLCH, so the middle stays colourful (Zen's own themes blend in OKLab). Prefer one flat colour? Set Tint style to Solid.
+- Evens out the colour in [EvenLch](https://meetevenlab.vercel.app/), so a dark navy icon and a neon yellow one give a similar gentle wash with uniform perceived brightness and contrast.
+- **Two-tone gradient** (the default): blends from the icon's main colour to its second colour, like Zen's two-colour themes. Single-colour icons get a neighbouring shade. It blends along EvenLab's vivid EvenLch hue arc (5 deltaE-spaced stops), so midpoints stay colourful, in-gamut, and smooth near black without LCH's blue-to-purple shift. Prefer one flat colour? Set Tint style to Solid.
 - Works with the sidebar on either side. In compact mode the floating sidebar gets the tint, which looks especially good with Zia's see-through sidebar.
 - Sits as an extra layer on top of your workspace theme without changing it.
 
